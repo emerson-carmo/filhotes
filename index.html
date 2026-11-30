@@ -1,0 +1,620 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cadastro de Filhotes</title>
+<style>
+:root{
+  --bg:#f4f6f8; --card:#fff; --ink:#1f2933; --muted:#6b7785; --line:#dde3ea;
+  --brand:#1f3a5f; --brand2:#2e7d8c; --ok:#2e7d32; --warn:#b26a00; --bad:#c0392b;
+  --okbg:#e6f4ea; --warnbg:#fff3e0; --badbg:#fde8e6; --inputbg:#f8fbff;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#151a21; --card:#1e252e; --ink:#e6ebf0; --muted:#97a3b1; --line:#323c48;
+    --brand:#7fb0e6; --brand2:#5fc0cf; --okbg:#1c3324; --warnbg:#3a2d17; --badbg:#3c2020; --inputbg:#18202a;}
+}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+header{display:flex;align-items:center;gap:16px;padding:10px 20px;background:var(--brand);color:#fff;flex-wrap:wrap}
+@media (prefers-color-scheme:dark){header{background:#22364f}}
+header h1{font-size:17px;margin:0;font-weight:650}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav button{background:transparent;color:#fff;border:0;padding:8px 14px;border-radius:6px;cursor:pointer;font:inherit;opacity:.8}
+nav button:hover{opacity:1;background:rgba(255,255,255,.12)}
+nav button.on{opacity:1;background:rgba(255,255,255,.22);font-weight:600}
+.sp{flex:1}
+.chip{font-size:12px;padding:3px 10px;border-radius:99px;background:rgba(255,255,255,.18)}
+.chip.err{background:var(--bad)}
+main{max-width:1280px;margin:0 auto;padding:18px 20px 60px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+.card h2{margin:0 0 12px;font-size:15px;color:var(--brand)}
+.grid{display:grid;gap:12px}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.kpi b{display:block;font-size:26px;line-height:1.1}
+.kpi span{color:var(--muted);font-size:12px}
+.two{grid-template-columns:repeat(auto-fit,minmax(380px,1fr))}
+table{border-collapse:collapse;width:100%}
+th,td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{font-size:11.5px;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);background:var(--bg);position:sticky;top:0;z-index:1}
+td.n,th.n{text-align:right}
+.scroll{overflow:auto;max-height:70vh;border:1px solid var(--line);border-radius:8px}
+.scroll table{min-width:980px}
+table.tf{min-width:1420px}
+table.tf td:nth-child(2) input{min-width:135px}table.tf td:nth-child(3) input{min-width:195px}
+table.tf td:nth-child(4) input,table.tf td:nth-child(5) input{min-width:150px}table.tf td:nth-child(6) input{min-width:140px}
+table.tf td:nth-child(7) select{min-width:110px}table.tf td:nth-child(8) input{min-width:115px}table.tf td:nth-child(9) input{min-width:175px}table.tf td:nth-child(10) select{min-width:125px}
+td.nw{white-space:nowrap}
+input,select,button,textarea{font:inherit;color:inherit}
+td input,td select{width:100%;border:1px solid transparent;background:var(--inputbg);padding:4px 6px;border-radius:5px;min-width:70px}
+td input:focus,td select:focus{outline:2px solid var(--brand2);border-color:transparent;background:var(--card)}
+.btn{background:var(--brand);color:#fff;border:0;border-radius:7px;padding:7px 14px;cursor:pointer}
+.btn.sec{background:transparent;color:var(--brand);border:1px solid var(--brand)}
+.btn.bad{background:var(--bad)}
+.btn:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.row input[type=text],.row input[type=search],.row select{padding:6px 9px;border:1px solid var(--line);border-radius:7px;background:var(--card)}
+.bar{display:inline-block;height:10px;border-radius:5px;background:var(--brand2);vertical-align:middle;min-width:1px}
+.bar.g{background:#70a845}.bar.o{background:#e08a3c}.bar.r{background:var(--bad)}
+.pill{display:inline-block;font-size:11px;padding:2px 8px;border-radius:99px;font-weight:600}
+.NASCIDO{background:var(--okbg);color:var(--ok)}.PENDENTE{background:var(--warnbg);color:var(--warn)}
+.DEVOLVIDO{background:var(--bg);color:var(--muted)}.ÓBITO{background:var(--badbg);color:var(--bad)}
+.alert{padding:10px 14px;border-radius:8px;margin-bottom:14px}
+.alert.warn{background:var(--warnbg);color:var(--warn)}.alert.ok{background:var(--okbg);color:var(--ok)}.alert.bad{background:var(--badbg);color:var(--bad)}
+.muted{color:var(--muted)} .small{font-size:12px}
+tr.flag td:first-child{box-shadow:inset 3px 0 0 var(--warn)}
+tr.hl td{background:var(--warnbg)}
+.ico{cursor:help}
+.center{max-width:560px;margin:8vh auto}
+.center label{display:block;margin:12px 0 4px;font-weight:600}
+.center input[type=text]{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:7px;background:var(--card)}
+code{background:var(--bg);padding:1px 6px;border-radius:4px;word-break:break-all}
+.names{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.names ul{list-style:none;margin:0;padding:0;max-height:420px;overflow:auto;border:1px solid var(--line);border-radius:8px}
+.names li{display:flex;gap:6px;align-items:center;padding:4px 8px;border-bottom:1px solid var(--line)}
+.names li span{flex:1}
+.names li button{border:0;background:transparent;cursor:pointer;color:var(--brand);padding:2px 6px}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#1f2933;color:#fff;padding:9px 16px;border-radius:8px;z-index:9;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+</style>
+</head>
+<body>
+<datalist id="dl-pai"></datalist><datalist id="dl-mae"></datalist>
+<datalist id="dl-pai-cur"></datalist><datalist id="dl-mae-cur"></datalist>
+<datalist id="dl-criador"></datalist><datalist id="dl-cor"></datalist>
+<div id="app"></div>
+
+<script>
+'use strict';
+/* =====================  utilidades  ===================== */
+const $ = s => document.querySelector(s);
+function h(tag, props, ...kids){
+  const e = document.createElement(tag);
+  for (const [k,v] of Object.entries(props||{})){
+    if (k==='class') e.className=v;
+    else if (k==='style') e.style.cssText=v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (k==='value') e.value=v;
+    else if (v===true) e.setAttribute(k,'');
+    else if (v!==false && v!=null) e.setAttribute(k,v);
+  }
+  for (const c of kids.flat(Infinity)){ if (c==null||c===false) continue; e.append(c.nodeType?c:document.createTextNode(String(c))); }
+  return e;
+}
+const nk = s => String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/\s+/g,' ').trim();
+const SIT = ['NASCIDO','DEVOLVIDO','ÓBITO','PENDENTE'];
+const SEXOS = ['','MACHO','FÊMEA','INDEFINIDO'];
+const MESES = ['JANEIRO','FEVEREIRO','MARÇO','ABRIL','MAIO','JUNHO','JULHO','AGOSTO','SETEMBRO','OUTUBRO','NOVEMBRO','DEZEMBRO'];
+const isMarker = s => /^(MORREU|OBITO|ÓBITO|DEVOLVIDO)/i.test(String(s||'').trim());
+const today = () => new Date().toISOString().slice(0,10);
+const pct = (a,b) => b ? (100*a/b).toFixed(1).replace('.',',')+'%' : '—';
+const fmtDate = d => d ? d.split('-').reverse().join('/') : '';
+const up = s => String(s||'').toUpperCase().replace(/\s+/g,' ').trim();
+function toast(msg){ const t=h('div',{class:'toast'},msg); document.body.append(t); setTimeout(()=>t.remove(),2600); }
+function loadScript(urls){
+  return new Promise((ok,fail)=>{
+    const tryNext=i=>{ if(i>=urls.length) return fail(new Error('Não foi possível carregar a biblioteca.'));
+      const s=document.createElement('script'); s.src=urls[i]; s.onload=ok; s.onerror=()=>tryNext(i+1); document.head.append(s); };
+    tryNext(0);
+  });
+}
+function download(name, blob){ const a=h('a',{href:URL.createObjectURL(blob),download:name}); document.body.append(a); a.click(); a.remove(); }
+
+/* =====================  estado  ===================== */
+let DB = null;            // base de dados inteira (JSON)
+let store = null;         // LocalStore ou OneDriveStore
+let view = 'painel';
+let tempSel = null;
+let filtro = '';
+let destaque = null;      // {temp, idx} linha destacada vindo de Verificações
+let saveState = {txt:'', err:false};
+let dirty = false, saveTimer = null;
+
+function newDB(){ return {versao:1,temporadaAtual:'',temporadas:[],matrizes:[],nomes:{pais:[],maes:[],criadores:[],cores:[]}}; }
+function normalizeDB(d){
+  d = Object.assign(newDB(), d||{});
+  d.nomes = Object.assign({pais:[],maes:[],criadores:[],cores:[]}, d.nomes||{});
+  d.temporadas.forEach(t=>t.regs=t.regs||[]);
+  return d;
+}
+
+/* =====================  armazenamento: modo teste (neste computador)  ===================== */
+const LS_KEY='filhotes_base_v1', LS_CID='filhotes_clientid_v1';
+const LocalStore = {
+  nome:'Modo teste (somente neste navegador)',
+  async load(){ try{ const t=localStorage.getItem(LS_KEY); return t?JSON.parse(t):null; }catch(e){ return null; } },
+  async save(db){ try{ localStorage.setItem(LS_KEY, JSON.stringify(db)); return true; }catch(e){ throw new Error('Não consegui salvar neste navegador.'); } },
+};
+
+/* =====================  armazenamento: OneDrive (Microsoft Graph)  ===================== */
+const SCOPES = ['Files.ReadWrite.AppFolder'];
+const GRAPH = 'https://graph.microsoft.com/v1.0';
+const FILE = '/me/drive/special/approot:/filhotes.json';
+const OneDriveStore = {
+  nome:'OneDrive (pasta Apps do aplicativo)', msal:null, account:null, etag:null, lastBackupDay:null,
+  redirectUri(){ return location.origin + location.pathname.replace(/index\.html$/,''); },
+  async init(clientId){
+    if (!window.msal) await loadScript([
+      'https://cdn.jsdelivr.net/npm/@azure/msal-browser@3.28.1/lib/msal-browser.min.js',
+      'https://unpkg.com/@azure/msal-browser@3.28.1/lib/msal-browser.min.js']);
+    this.msal = new msal.PublicClientApplication({
+      auth:{clientId, authority:'https://login.microsoftonline.com/consumers', redirectUri:this.redirectUri()},
+      cache:{cacheLocation:'localStorage'}});
+    await this.msal.initialize();
+    await this.msal.handleRedirectPromise().catch(()=>{});
+    this.account = this.msal.getAllAccounts()[0] || null;
+  },
+  async login(){
+    const r = await this.msal.loginPopup({scopes:SCOPES, prompt:'select_account'});
+    this.account = r.account;
+  },
+  async logout(){ if (this.account) await this.msal.logoutPopup({account:this.account}).catch(()=>{}); this.account=null; },
+  async token(){
+    try{ return (await this.msal.acquireTokenSilent({scopes:SCOPES, account:this.account})).accessToken; }
+    catch(e){ return (await this.msal.acquireTokenPopup({scopes:SCOPES, account:this.account})).accessToken; }
+  },
+  async api(path, opt={}){
+    const t = await this.token();
+    return fetch(GRAPH+path, Object.assign({}, opt, {headers:Object.assign({Authorization:'Bearer '+t}, opt.headers||{})}));
+  },
+  async load(){
+    const m = await this.api(FILE);
+    if (m.status===404) return null;
+    if (!m.ok) throw new Error('OneDrive respondeu '+m.status+' ao abrir a base.');
+    this.etag = (await m.json()).eTag;
+    const c = await this.api(FILE+':/content');
+    if (!c.ok) throw new Error('OneDrive respondeu '+c.status+' ao ler o conteúdo.');
+    return JSON.parse(await c.text());
+  },
+  async save(db){
+    // proteção contra edição simultânea em outro lugar
+    const m = await this.api(FILE);
+    if (m.ok){ const e=(await m.json()).eTag; if (this.etag && e!==this.etag) throw Object.assign(new Error('A base foi alterada em outro lugar (outra aba ou computador).'),{conflito:true}); }
+    const body = JSON.stringify(db);
+    const r = await this.api(FILE+':/content', {method:'PUT', headers:{'Content-Type':'application/json'}, body});
+    if (!r.ok) throw new Error('OneDrive respondeu '+r.status+' ao salvar.');
+    this.etag = (await r.json()).eTag;
+    const d = today();
+    if (this.lastBackupDay!==d){      // 1 cópia de segurança por dia
+      this.lastBackupDay = d;
+      this.api('/me/drive/special/approot:/backups/filhotes_'+d+'.json:/content', {method:'PUT', headers:{'Content-Type':'application/json'}, body}).catch(()=>{});
+    }
+    return true;
+  },
+};
+
+/* =====================  armazenamento: pasta do OneDrive neste computador (File System Access)  ===================== */
+function idb(){ return new Promise((ok,fail)=>{ const r=indexedDB.open('filhotes_app',1); r.onupgradeneeded=()=>r.result.createObjectStore('kv'); r.onsuccess=()=>ok(r.result); r.onerror=()=>fail(r.error); }); }
+async function idbSet(k,v){ const d=await idb(); return new Promise((ok,fail)=>{ const t=d.transaction('kv','readwrite'); t.objectStore('kv').put(v,k); t.oncomplete=ok; t.onerror=()=>fail(t.error); }); }
+async function idbGet(k){ const d=await idb(); return new Promise((ok,fail)=>{ const q=d.transaction('kv').objectStore('kv').get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>fail(q.error); }); }
+const FolderStore = {
+  nome:'Pasta do OneDrive neste computador', dir:null, lastMod:null, lastBackupDay:null,
+  supported(){ return 'showDirectoryPicker' in window; },
+  async pick(){ const d=await window.showDirectoryPicker({mode:'readwrite',id:'filhotes'}); await this.use(d); },
+  async use(d){ this.dir=d; this.nome='Pasta do OneDrive: '+d.name; try{ await idbSet('dir',d); }catch(e){} },
+  async ensurePerm(){
+    let p=await this.dir.queryPermission({mode:'readwrite'});
+    if(p!=='granted') p=await this.dir.requestPermission({mode:'readwrite'});
+    if(p!=='granted') throw new Error('Permissão negada para a pasta.');
+  },
+  async readJSON(name){
+    try{ const f=await (await this.dir.getFileHandle(name)).getFile(); if(name==='filhotes.json') this.lastMod=f.lastModified; const t=await f.text(); return t.trim()?JSON.parse(t):null; }
+    catch(e){ if(e.name==='NotFoundError') return null; throw e; }
+  },
+  load(){ return this.readJSON('filhotes.json'); },
+  seed(){ return this.readJSON('base_inicial.json'); },
+  async write(dir,name,text){ const fh=await dir.getFileHandle(name,{create:true}); const w=await fh.createWritable(); await w.write(text); await w.close(); return fh; },
+  async save(db){
+    const fh=await this.dir.getFileHandle('filhotes.json',{create:true}); const cur=await fh.getFile();
+    if(this.lastMod && cur.size>0 && cur.lastModified!==this.lastMod) throw Object.assign(new Error('O arquivo filhotes.json foi alterado em outro lugar (outra aba, programa ou computador).'),{conflito:true});
+    const text=JSON.stringify(db,null,1);
+    await this.write(this.dir,'filhotes.json',text);
+    this.lastMod=(await (await this.dir.getFileHandle('filhotes.json')).getFile()).lastModified;
+    const d=today();
+    if(this.lastBackupDay!==d){ this.lastBackupDay=d;
+      try{ const bd=await this.dir.getDirectoryHandle('backups',{create:true}); await this.write(bd,'filhotes_'+d+'.json',text); }catch(e){} }
+    return true;
+  },
+};
+async function abrirPasta(salva){
+  const showErr=m=>{ const e=$('#errpasta'); if(e){ e.textContent=m; e.style.display='block'; } else alert(m); };
+  try{
+    if(!FolderStore.supported()) return showErr('Este navegador não permite acessar pastas. Use o Google Chrome ou o Microsoft Edge no computador.');
+    if(salva) await FolderStore.ensurePerm(); else await FolderStore.pick();
+    store=FolderStore; let d=await store.load();
+    if(!d){
+      const sd=await store.seed();
+      if(sd && confirm('Ainda não há base salva nesta pasta, mas encontrei o arquivo base_inicial.json.\n\nImportar a base inicial agora?')) d=sd;
+      else { d=await pedirJSON(); }
+      if(!d) return;
+      DB=normalizeDB(d); dirty=true; tempSel=DB.temporadaAtual||DB.temporadas.at(-1)?.id; await doSave();
+    } else DB=normalizeDB(d);
+    tempSel=DB.temporadaAtual||DB.temporadas.at(-1)?.id; setSave('Pasta conectada: '+FolderStore.dir.name); render();
+  }catch(e){ if(e.name!=='AbortError') showErr('Não consegui abrir a pasta: '+(e.message||e)); }
+}
+
+/* =====================  salvar  ===================== */
+function touch(){
+  dirty = true; setSave('Alterações não salvas…');
+  clearTimeout(saveTimer); saveTimer = setTimeout(doSave, 1200);
+}
+function setSave(txt, err=false){ saveState={txt,err}; const c=$('#savechip'); if(c){ c.textContent=txt; c.className='chip'+(err?' err':''); } }
+async function doSave(){
+  if (!dirty || !store) return;
+  setSave('Salvando…');
+  try{ await store.save(DB); dirty=false; setSave('Salvo às '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})); }
+  catch(e){
+    if (e.conflito){ setSave('Conflito de edição', true);
+      if (confirm(e.message+'\n\nOK = baixar uma cópia das SUAS alterações e recarregar a versão do OneDrive.\nCancelar = manter a tela e decidir depois.')){
+        download('minhas_alteracoes_'+today()+'.json', new Blob([JSON.stringify(DB)],{type:'application/json'}));
+        DB = normalizeDB(await store.load()); dirty=false; render(); setSave('Recarregado do OneDrive');
+      }
+    } else setSave('Erro ao salvar: '+e.message, true);
+  }
+}
+window.addEventListener('beforeunload', e=>{ if (dirty){ e.preventDefault(); e.returnValue=''; } });
+
+/* =====================  consultas sobre os dados  ===================== */
+const allRegs = () => DB.temporadas.flatMap(t => t.regs.map((r,i)=>({t:t.id, i, r})));
+const statsOf = regs => ({
+  anilhas: regs.length,
+  nasc: regs.filter(r=>r.sexo).length,
+  dev: regs.filter(r=>r.situacao==='DEVOLVIDO').length,
+  obito: regs.filter(r=>r.situacao==='ÓBITO').length,
+  pend: regs.filter(r=>r.situacao==='PENDENTE').length,
+});
+function matrizesPlantel(sexo){ return DB.matrizes.filter(m=>m.sexo===sexo && up(m.situacao)==='PLANTEL').map(m=>m.ave).filter(Boolean); }
+const sortPT = a => [...a].sort((x,y)=>nk(x).localeCompare(nk(y)));
+function nameSet(list){ return new Set(list.map(nk)); }
+function nomesPaisAll(){ return nameSet([...DB.nomes.pais, ...DB.matrizes.filter(m=>m.sexo==='MACHO').map(m=>m.ave)]); }
+function nomesMaesAll(){ return nameSet([...DB.nomes.maes, ...DB.matrizes.filter(m=>m.sexo==='FÊMEA').map(m=>m.ave)]); }
+
+function verificar(){
+  const probs = [];       // {t,i,ctc,msgs[]}
+  const cont = {};
+  const add=(k,t,i,ctc,msg)=>{ cont[k]=(cont[k]||0)+1; let p=probs.find(x=>x.t===t&&x.i===i); if(!p){p={t,i,ctc,msgs:[]};probs.push(p);} p.msgs.push(msg); };
+  const SP=nameSet(DB.nomes.pais.concat(DB.matrizes.filter(m=>m.sexo==='MACHO').map(m=>m.ave)));
+  const SM=nameSet(DB.nomes.maes.concat(DB.matrizes.filter(m=>m.sexo==='FÊMEA').map(m=>m.ave)));
+  const SC=nameSet(DB.nomes.criadores);
+  const ctcCount={}, spCount={};
+  allRegs().forEach(({r})=>{ if(r.ctc) ctcCount[nk(r.ctc)]=(ctcCount[nk(r.ctc)]||0)+1;
+    const n=(r.sispass||'').match(/\d{5,}\s*$/); if(n) spCount[nk(r.sispass)]=(spCount[nk(r.sispass)]||0)+1; });
+  const hoje=today();
+  for (const {t,i,r} of allRegs()){
+    const a=(k,m)=>add(k,t,i,r.ctc,m);
+    if (r.situacao==='NASCIDO'){
+      if(!r.nasc) a('semdata','SEM DATA'); if(!r.sexo) a('semsexo','SEM SEXO'); if(!r.pai) a('sempai','SEM PAI');
+      if(!r.mae) a('semmae','SEM MÃE'); if(!r.cor) a('semcor','SEM COR'); if(!r.criador) a('semcriador','SEM CRIADOR');
+    }
+    if ((r.situacao==='PENDENTE'||r.situacao==='DEVOLVIDO') && (r.pai||r.mae||r.nasc||r.sexo||r.cor)) a('dadossit','DADOS PREENCHIDOS MAS SITUAÇÃO '+r.situacao);
+    if (r.nasc && r.nasc>hoje) a('futuro','DATA FUTURA');
+    if (!SIT.includes(r.situacao)) a('sit','SITUAÇÃO INVÁLIDA');
+    if (r.pai && !SP.has(nk(r.pai))) a('paifora','PAI FORA DA LISTA');
+    if (r.mae && !SM.has(nk(r.mae))) a('maefora','MÃE FORA DA LISTA');
+    if (r.criador && !SC.has(nk(r.criador))) a('criadorfora','CRIADOR FORA DA LISTA');
+    if (r.ctc && ctcCount[nk(r.ctc)]>1) a('ctcrep','CTC REPETIDO');
+    if ((r.sispass||'').match(/\d{5,}\s*$/) && spCount[nk(r.sispass)]>1) a('sprep','SISPASS REPETIDO');
+  }
+  const rot = {semdata:'Nascido sem data',semsexo:'Nascido sem sexo',sempai:'Nascido sem pai',semmae:'Nascido sem mãe',semcor:'Nascido sem cor',
+    semcriador:'Nascido sem criador/destino',dadossit:'Pendente/Devolvido com dados preenchidos',futuro:'Data de nascimento no futuro',sit:'Situação inválida',
+    paifora:'Pai fora da lista de nomes',maefora:'Mãe fora da lista de nomes',criadorfora:'Criador/Destino fora da lista de nomes',ctcrep:'CTC repetido',sprep:'Nº SISPASS repetido'};
+  const checks = Object.keys(rot).map(k=>({k, label:rot[k], n:cont[k]||0}));
+  return {checks, probs, total: checks.reduce((s,c)=>s+c.n,0)};
+}
+
+function parentesco(a,b){
+  if(!a||!b) return '';
+  const A=x=>nk(x||''), t=[];
+  const pa=A(a.pai), ma=A(a.mae), pb=A(b.pai), mb=A(b.mae);
+  if (A(a.ave)===A(b.pai)||A(a.ave)===A(b.mae)) t.push(a.ave+' é pai/mãe de '+b.ave);
+  if (A(b.ave)===A(a.pai)||A(b.ave)===A(a.mae)) t.push(b.ave+' é pai/mãe de '+a.ave);
+  if (pa&&pa===pb&&ma&&ma===mb) t.push('irmãos (mesmo pai e mãe)');
+  else if ((pa&&pa===pb)||(ma&&ma===mb)) t.push('meio-irmãos (mesmo '+((pa&&pa===pb)?'pai':'mãe')+')');
+  return t.join('; ');
+}
+function filhotesDe(nome, temp){
+  const k=nk(nome); if(!k) return 0;
+  return allRegs().filter(x=>(!temp||x.t===temp) && (nk(x.r.pai)===k||nk(x.r.mae)===k)).length;
+}
+
+/* =====================  refresh de datalists  ===================== */
+function refreshLists(){
+  const fill=(id,arr)=>{ const d=$('#'+id); d.replaceChildren(...sortPT([...new Set(arr)]).map(v=>h('option',{value:v}))); };
+  fill('dl-pai', DB.nomes.pais.concat(DB.matrizes.filter(m=>m.sexo==='MACHO').map(m=>m.ave)));
+  fill('dl-mae', DB.nomes.maes.concat(DB.matrizes.filter(m=>m.sexo==='FÊMEA').map(m=>m.ave)));
+  fill('dl-pai-cur', matrizesPlantel('MACHO')); fill('dl-mae-cur', matrizesPlantel('FÊMEA'));
+  fill('dl-criador', DB.nomes.criadores); fill('dl-cor', DB.nomes.cores);
+}
+function ensureName(list, v){ v=up(v); if(v && !list.some(x=>nk(x)===nk(v))) { list.push(v); } }
+
+/* =====================  telas  ===================== */
+const root = $('#app');
+function render(){
+  if (!DB){ return renderLogin(); }
+  refreshLists();
+  const tabs=[['painel','Painel'],['filhotes','Filhotes'],['matrizes','Matrizes'],['nomes','Nomes'],['verif','Verificações'],['dados','Dados']];
+  const v = verificar();
+  const head = h('header',{},
+    h('h1',{},'🐤 Cadastro de Filhotes'),
+    h('nav',{}, tabs.map(([k,t])=>h('button',{class:view===k?'on':'',onclick:()=>{view=k;destaque=null;render();}}, t+(k==='verif'&&v.total?' ('+v.total+')':'')))),
+    h('div',{class:'sp'}), h('span',{id:'savechip',class:'chip'+(saveState.err?' err':'')}, saveState.txt||('Origem: '+store.nome)));
+  const body = h('main',{});
+  ({painel:vPainel,filhotes:vFilhotes,matrizes:vMatrizes,nomes:vNomes,verif:vVerif,dados:vDados})[view](body, v);
+  root.replaceChildren(head, body);
+}
+
+/* ---- login / origem dos dados ---- */
+function renderLogin(){
+  const cid = localStorage.getItem(LS_CID)||'';
+  const inp = h('input',{type:'text',id:'cid',value:cid,placeholder:'Cole aqui o ID do aplicativo (client ID)'});
+  const err = h('div',{class:'alert bad',style:'display:none'});
+  const showErr=m=>{err.textContent=m;err.style.display='block';};
+  const arq = h('input',{type:'file',accept:'.json',style:'display:none',id:'fileseed',onchange:async e=>{
+      const f=e.target.files[0]; if(!f) return;
+      try{ DB=normalizeDB(JSON.parse(await f.text())); store=LocalStore; await store.save(DB); tempSel=DB.temporadaAtual||DB.temporadas.at(-1)?.id; render(); }catch(x){ showErr('Arquivo inválido: '+x.message); } }});
+  const saved = localStorage.getItem(LS_KEY);
+  const slot=h('div',{});
+  idbGet('dir').then(hd=>{ if(hd){ FolderStore.dir=hd; slot.append(h('button',{class:'btn',style:'margin-right:8px',onclick:()=>abrirPasta(true)},'Continuar com a pasta "'+hd.name+'"')); } }).catch(()=>{});
+  root.replaceChildren(h('div',{class:'center'},
+    h('div',{class:'card'},
+      h('h2',{},'🐤 Cadastro de Filhotes'),
+      h('p',{},h('b',{},'Pasta do OneDrive neste computador '),'(recomendado)'),
+      h('p',{class:'muted'},'Escolha a pasta do OneDrive onde estão os arquivos. A base (filhotes.json) é salva ali e o OneDrive sincroniza com a nuvem. Use o Chrome ou o Edge.'),
+      h('div',{class:'row'},slot,h('button',{class:'btn',onclick:()=>abrirPasta(false)},'Escolher a pasta…')),
+      h('div',{class:'alert bad',id:'errpasta',style:'display:none'})),
+    h('div',{class:'card'},
+      h('h2',{},'Entrar com a Microsoft (avançado)'),
+      h('p',{class:'muted'},'Alternativa que funciona de qualquer aparelho, mas exige publicar a página e registrar o aplicativo (veja o LEIA-ME).'),
+      h('label',{},'ID do aplicativo (client ID)'), inp,
+      h('p',{class:'small muted'},'Endereço de redirecionamento que deve estar cadastrado na Microsoft: ',h('code',{},OneDriveStore.redirectUri())),
+      h('div',{class:'row',style:'margin-top:14px'},
+        h('button',{class:'btn',id:'btnlogin',onclick:async()=>{
+          const id=inp.value.trim(); if(!id) return showErr('Informe o ID do aplicativo.');
+          if (location.protocol==='file:') return showErr('O login Microsoft só funciona com a página publicada (https). Use o modo teste abaixo para experimentar localmente.');
+          localStorage.setItem(LS_CID,id); err.style.display='none';
+          try{
+            await OneDriveStore.init(id);
+            if(!OneDriveStore.account) await OneDriveStore.login();
+            store=OneDriveStore; let d=await store.load();
+            if(!d){ if(!confirm('Ainda não há base no seu OneDrive.\nQuer importar o arquivo base_inicial.json agora?')) return;
+              d = await pedirJSON(); if(!d) return; DB=normalizeDB(d); dirty=true; await doSave(); }
+            else DB=normalizeDB(d);
+            tempSel=DB.temporadaAtual||DB.temporadas.at(-1)?.id; setSave('Conectado: '+OneDriveStore.account.username); render();
+          }catch(e){ showErr('Não consegui entrar: '+(e.errorMessage||e.message||e)); }
+        }},'Entrar com a Microsoft')),
+      err),
+    h('div',{class:'card'},
+      h('h2',{},'Modo teste (sem login)'),
+      h('p',{class:'muted'},'Os dados ficam só neste navegador. Bom para conhecer as telas. Escolha o arquivo ',h('b',{},'base_inicial.json'),'.'),
+      h('div',{class:'row'},
+        h('button',{class:'btn sec',onclick:()=>arq.click()},'Carregar base_inicial.json'), arq,
+        saved?h('button',{class:'btn sec',onclick:async()=>{ DB=normalizeDB(await LocalStore.load()); store=LocalStore; tempSel=DB.temporadaAtual||DB.temporadas.at(-1)?.id; render(); }},'Continuar com os dados salvos neste navegador'):null))));
+}
+function pedirJSON(){
+  return new Promise(res=>{ const i=h('input',{type:'file',accept:'.json',onchange:async e=>{ const f=e.target.files[0]; if(!f) return res(null); try{res(JSON.parse(await f.text()));}catch(x){alert('Arquivo inválido.');res(null);} }}); i.click(); });
+}
+
+/* ---- Painel ---- */
+function vPainel(body, v){
+  const tot = statsOf(allRegs().map(x=>x.r));
+  body.append(
+    v.total ? h('div',{class:'alert warn'},'⚠ '+v.total+' pendência(s) de cadastro. ',h('a',{href:'#',onclick:e=>{e.preventDefault();view='verif';render();}},'Ver Verificações')) : h('div',{class:'alert ok'},'✔ Cadastro consistente: nenhuma pendência encontrada.'),
+    h('div',{class:'grid kpis',style:'margin-bottom:16px'},
+      [['Anilhas',tot.anilhas],['Nascidos',tot.nasc],['Aproveitamento',pct(tot.nasc,tot.anilhas)],['Devolvidas',tot.dev],['Óbitos',tot.obito],['Pendentes',tot.pend]]
+        .map(([l,n])=>h('div',{class:'kpi'},h('b',{},n),h('span',{},l)))));
+  // por temporada
+  const rows = DB.temporadas.map(t=>{ const s=statsOf(t.regs); return {id:t.id,...s}; });
+  const bar=(p,cls='')=>h('span',{class:'bar '+cls,style:'width:'+Math.round(p*80)+'px'});
+  body.append(h('div',{class:'card'},h('h2',{},'Taxas por temporada'),
+    h('div',{class:'scroll',style:'max-height:none'},h('table',{},
+      h('thead',{},h('tr',{},['Temporada','Anilhas','Nascidos','Aproveitamento','Devolvidas','% devolvidas','Óbitos','Mortalidade','Pendentes'].map(x=>h('th',{class:x==='Temporada'?'':'n'},x)))),
+      h('tbody',{},rows.map(r=>h('tr',{},
+        h('td',{},r.id),h('td',{class:'n'},r.anilhas),h('td',{class:'n'},r.nasc),
+        h('td',{class:'n'},bar(r.anilhas?r.nasc/r.anilhas:0,'g'),' ',pct(r.nasc,r.anilhas)),
+        h('td',{class:'n'},r.dev),h('td',{class:'n'},bar(r.anilhas?r.dev/r.anilhas:0,'o'),' ',pct(r.dev,r.anilhas)),
+        h('td',{class:'n'},r.obito),h('td',{class:'n'},bar(r.nasc?r.obito/r.nasc:0,'r'),' ',r.nasc?pct(r.obito,r.nasc):'—'),
+        h('td',{class:'n'},r.pend))))))));
+  // meses e rankings
+  const meses=Array(12).fill(0).map(()=>({m:0,f:0}));
+  allRegs().forEach(({r})=>{ if(r.nasc){ const m=+r.nasc.slice(5,7)-1; if(r.sexo==='MACHO')meses[m].m++; else if(r.sexo==='FÊMEA')meses[m].f++; else meses[m].m+=0; } });
+  const totM=meses.map(x=>x.m+x.f); const mx=Math.max(1,...totM);
+  const rank=(campo,excl)=>{ const c={}; allRegs().forEach(({r})=>{ const v=up(r[campo]); if(v&&!(excl&&isMarker(v))) c[v]=(c[v]||0)+1; });
+    return Object.entries(c).sort((a,b)=>b[1]-a[1]||nk(a[0]).localeCompare(nk(b[0]))).slice(0,10); };
+  const rtab=(t,arr)=>h('div',{class:'card'},h('h2',{},t),h('table',{},h('tbody',{},arr.map(([n,c],i)=>h('tr',{},h('td',{class:'muted'},i+1),h('td',{},n),h('td',{class:'n'},c,' ',h('span',{class:'bar',style:'width:'+Math.round(80*c/arr[0][1])+'px'})))))));
+  body.append(h('div',{class:'grid two'},
+    h('div',{class:'card'},h('h2',{},'Nascimentos por mês (todas as temporadas)'),
+      h('table',{},h('tbody',{},MESES.map((n,i)=>h('tr',{},h('td',{},n),h('td',{class:'n'},totM[i]),h('td',{},h('span',{class:'bar',style:'width:'+Math.round(160*totM[i]/mx)+'px'})),h('td',{class:'muted small nw'},meses[i].m+' M · '+meses[i].f+' F')))))),
+    rtab('Top 10 pais',rank('pai')), rtab('Top 10 mães',rank('mae')), rtab('Top 10 criadores/destinos',rank('criador',true)), rtab('Cores',rank('cor').slice(0,10))));
+}
+
+/* ---- Filhotes ---- */
+function vFilhotes(body){
+  if(!DB.temporadas.length){ body.append(h('p',{},'Nenhuma temporada cadastrada.')); }
+  const t = DB.temporadas.find(x=>x.id===tempSel) || DB.temporadas.at(-1); if(!t) return; tempSel=t.id;
+  const cur = t.id===DB.temporadaAtual;
+  const sel = h('select',{onchange:e=>{tempSel=e.target.value;destaque=null;render();}}, DB.temporadas.map(x=>h('option',{value:x.id,selected:x.id===t.id},x.id+(x.id===DB.temporadaAtual?'  (atual)':''))));
+  const busca = h('input',{type:'search',placeholder:'Filtrar (CTC, nome, criador…)',value:filtro,oninput:e=>{filtro=e.target.value;renderRows();}});
+  const tbody = h('tbody',{});
+  const vr = verificar(); const probIdx = new Map(vr.probs.filter(p=>p.t===t.id).map(p=>[p.i,p.msgs.join(' • ')]));
+  const mkIn=(r,campo,opts={})=>h('input',Object.assign({value:r[campo]||'',onchange:e=>{ r[campo]= opts.up?up(e.target.value):e.target.value; e.target.value=r[campo]; touch(); refreshRow(r); }},opts.attrs||{}));
+  function rowEl(r,i){
+    const tr = h('tr',{'data-i':i, class:(probIdx.has(i)?'flag ':'')+((destaque&&destaque.t===t.id&&destaque.i===i)?'hl':'')});
+    const pill = h('span',{class:'pill '+r.situacao},r.situacao);
+    const selSit = h('select',{onchange:e=>{ r.situacao=e.target.value; touch(); render(); }}, SIT.map(s=>h('option',{value:s,selected:s===r.situacao},s)));
+    const selSex = h('select',{onchange:e=>{ r.sexo=e.target.value; if(r.sexo && r.situacao==='PENDENTE'){ r.situacao='NASCIDO'; toast('Situação alterada para NASCIDO'); touch(); render(); } else { touch(); refreshRow(r);} }}, SEXOS.map(s=>h('option',{value:s,selected:s===(r.sexo||'')},s||'—')));
+    const dateIn = h('input',{type:'date',value:r.nasc||'',onchange:e=>{ r.nasc=e.target.value; touch(); }});
+    const pai=cur?'dl-pai-cur':'dl-pai', mae=cur?'dl-mae-cur':'dl-mae';
+    tr.append(h('td',{class:'muted'},i+1), h('td',{},mkIn(r,'ctc',{up:true})), h('td',{},mkIn(r,'sispass',{up:true})),
+      h('td',{},mkIn(r,'pai',{up:true,attrs:{list:pai}})), h('td',{},mkIn(r,'mae',{up:true,attrs:{list:mae}})),
+      h('td',{},dateIn), h('td',{},selSex), h('td',{},mkIn(r,'cor',{up:true,attrs:{list:'dl-cor'}})),
+      h('td',{},mkIn(r,'criador',{up:true,attrs:{list:'dl-criador'}})), h('td',{},selSit),
+      h('td',{},probIdx.has(i)?h('span',{class:'ico',title:probIdx.get(i)},'⚠'):''),
+      h('td',{},h('button',{class:'btn sec',title:'Excluir registro',style:'padding:2px 8px',onclick:()=>{ if(confirm('Excluir '+r.ctc+'?')){ t.regs.splice(i,1); touch(); render(); } }},'✕')));
+    return tr;
+  }
+  function refreshRow(){ /* simples: reavalia os avisos sem perder o foco */ const v2=verificar(); const m=new Map(v2.probs.filter(p=>p.t===t.id).map(p=>[p.i,p.msgs.join(' • ')]));
+    probIdx.clear(); m.forEach((v,k)=>probIdx.set(k,v)); tbody.querySelectorAll('tr').forEach(tr=>{ const i=+tr.dataset.i; tr.classList.toggle('flag',probIdx.has(i)); const c=tr.children[10]; if(c) c.replaceChildren(probIdx.has(i)?h('span',{class:'ico',title:probIdx.get(i)},'⚠'):''); });
+    const vt=$('#vtab'); if(vt) vt.textContent='Verificações'+(v2.total?' ('+v2.total+')':''); }
+  function renderRows(){
+    const q=nk(filtro); tbody.replaceChildren();
+    t.regs.forEach((r,i)=>{ if(q && !nk([r.ctc,r.sispass,r.pai,r.mae,r.cor,r.criador,r.situacao].join(' ')).includes(q)) return; tbody.append(rowEl(r,i)); });
+    const hl=tbody.querySelector('tr.hl'); if(hl) hl.scrollIntoView({block:'center'});
+  }
+  body.append(
+    h('div',{class:'row'}, h('label',{},'Temporada: '),sel, busca, h('div',{class:'sp'}),
+      h('button',{class:'btn',onclick:()=>novaAnilha(t)},'+ Nova anilha'),
+      h('button',{class:'btn sec',onclick:novaTemporada},'+ Nova temporada'),
+      !cur?h('button',{class:'btn sec',onclick:()=>{DB.temporadaAtual=t.id;touch();render();}},'Marcar como temporada atual'):null),
+    cur?h('div',{class:'muted small',style:'margin-bottom:8px'},'Nesta temporada, as listas de Pai e Mãe mostram só as matrizes em plantel (aba Matrizes).'):null,
+    h('div',{class:'scroll'},h('table',{class:'tf'},h('thead',{},h('tr',{},['Nº','CTC / Nome','SISPASS','Pai','Mãe','Nascimento','Sexo','Cor','Criador / Destino','Situação','',''].map(x=>h('th',{},x)))),tbody)),
+    h('p',{class:'muted small'},'Dica: ao informar o sexo de uma anilha PENDENTE, a situação passa sozinha para NASCIDO. Alterações são salvas automaticamente.'));
+  renderRows();
+}
+function novaAnilha(t){
+  const last=t.regs.at(-1)||{}; let ctc='', sp='SISPASS 2.8 SP/A ';
+  const m=(last.ctc||'').match(/^(.*?)(\d+)$/); if(m) ctc=m[1]+String(+m[2]+1).padStart(m[2].length,'0');
+  const s=(last.sispass||'').match(/^(.*?)(\d{5,})\s*$/); if(s) sp=s[1]+String(+s[2]+1).padStart(s[2].length,'0'); else if(last.sispass) sp=last.sispass.replace(/\s*\d*\s*$/,' ');
+  t.regs.push({ctc,sispass:sp,pai:'',mae:'',nasc:'',sexo:'',cor:'',criador:'',situacao:'PENDENTE'}); touch(); render();
+  setTimeout(()=>{ const rows=document.querySelectorAll('tbody tr'); rows[rows.length-1]?.scrollIntoView({block:'center'}); },30);
+}
+function novaTemporada(){
+  const id=prompt('Rótulo da nova temporada (ex.: 2027-28):'); if(!id) return;
+  if(DB.temporadas.some(t=>t.id===id.trim())) return alert('Essa temporada já existe.');
+  const n=parseInt(prompt('Quantas anilhas recebidas?','18'),10); if(!(n>0)) return;
+  const m=id.trim().match(/^(\d{4})-(\d{2,4})$/); const sfx=m?m[1].slice(2)+'/'+m[2].slice(-2):id.trim();
+  const regs=Array.from({length:n},(_,k)=>({ctc:'CTC-'+sfx+'-'+String(k+1).padStart(3,'0'),sispass:'SISPASS 2.8 SP/A ',pai:'',mae:'',nasc:'',sexo:'',cor:'',criador:'',situacao:'PENDENTE'}));
+  DB.temporadas.push({id:id.trim(),regs});
+  if(confirm('Marcar '+id.trim()+' como a temporada atual?')) DB.temporadaAtual=id.trim();
+  tempSel=id.trim(); touch(); render();
+}
+
+/* ---- Matrizes ---- */
+function vMatrizes(body){
+  const cur = DB.temporadaAtual;
+  const tbody=h('tbody',{});
+  function rowEl(m,i){
+    const inp=(campo,w,opt={})=>h('input',{value:m[campo]||'',style:w?'min-width:'+(w+25)+'px':'',...(opt.list?{list:opt.list}:{}),onchange:e=>{ m[campo]=opt.nup?e.target.value:up(e.target.value); e.target.value=m[campo]; touch(); if(opt.re) render(); }});
+    const sexo=h('select',{style:'min-width:95px',onchange:e=>{m.sexo=e.target.value;touch();render();}},['MACHO','FÊMEA'].map(s=>h('option',{value:s,selected:s===m.sexo},s)));
+    const sit=h('select',{style:'min-width:105px',onchange:e=>{m.situacao=e.target.value;touch();render();}},['PLANTEL','VENDIDO','DOADO','ÓBITO'].map(s=>h('option',{value:s,selected:s===up(m.situacao)},s)));
+    const opp=DB.matrizes.filter(x=>x.sexo!==m.sexo && up(x.situacao)==='PLANTEL');
+    const parc=h('select',{onchange:e=>{m.parceiro=e.target.value;touch();render();}},h('option',{value:''},'—'),
+      opp.map(o=>{ const p=parentesco(m,o); return h('option',{value:o.ave,selected:nk(o.ave)===nk(m.parceiro)},o.ave+(p?'  ⚠':''));}));
+    const par = m.parceiro? parentesco(m, DB.matrizes.find(x=>nk(x.ave)===nk(m.parceiro))):'';
+    const objP = DB.matrizes.find(x=>nk(x.ave)===nk(m.parceiro));
+    const comP = objP? allRegs().filter(x=>x.t===cur && ((nk(x.r.pai)===nk(m.sexo==='MACHO'?m.ave:objP.ave)) && (nk(x.r.mae)===nk(m.sexo==='MACHO'?objP.ave:m.ave)))).length : '';
+    const idade = m.nasc? (()=>{ const d=new Date(m.nasc),n=new Date(); let mm=(n.getFullYear()-d.getFullYear())*12+n.getMonth()-d.getMonth(); if(n.getDate()<d.getDate()) mm--; return Math.floor(mm/12)+'a '+(mm%12)+'m'; })():'';
+    return h('tr',{class:par?'flag':''},
+      h('td',{},inp('ave',150)), h('td',{},sexo), h('td',{},inp('especie',130)),
+      h('td',{},h('input',{type:'date',value:m.nasc||'',onchange:e=>{m.nasc=e.target.value;touch();render();}})), h('td',{class:'muted'},idade),
+      h('td',{},inp('anilha',170)), h('td',{},inp('mutacao',90)), h('td',{},inp('pai',130)), h('td',{},inp('mae',130)), h('td',{},inp('gaiola',100)), h('td',{},sit),
+      h('td',{class:'n'},filhotesDe(m.ave)), h('td',{class:'n'},filhotesDe(m.ave,cur)), h('td',{},parc,par?h('div',{class:'small',style:'color:var(--warn)'},'⚠ '+par):null),
+      h('td',{class:'n'},comP),
+      h('td',{},h('button',{class:'btn sec',style:'padding:2px 8px',onclick:()=>{ if(confirm('Remover '+m.ave+' das matrizes?')){ DB.matrizes.splice(i,1); touch(); render(); } }},'✕')));
+  }
+  DB.matrizes.forEach((m,i)=>tbody.append(rowEl(m,i)));
+  const pl=DB.matrizes.filter(m=>up(m.situacao)==='PLANTEL');
+  body.append(h('div',{class:'row'},h('b',{},'Matrizes em plantel: '),pl.filter(m=>m.sexo==='MACHO').length+' machos · '+pl.filter(m=>m.sexo==='FÊMEA').length+' fêmeas',h('div',{class:'sp'}),
+      h('button',{class:'btn',onclick:()=>{ DB.matrizes.push({ave:'',sexo:'MACHO',especie:'CANÁRIO-DA-TERRA',nasc:'',anilha:'',mutacao:'',pai:'',mae:'',gaiola:'',situacao:'PLANTEL',parceiro:''}); touch(); render(); }},'+ Nova matriz')),
+    h('div',{class:'scroll'},h('table',{style:'min-width:1500px'},h('thead',{},h('tr',{},['Ave','Sexo','Espécie','Nascimento','Idade','Anilha','Mutação','Pai','Mãe','Gaiola','Situação','Filhotes (histórico)','Filhotes ('+cur+')','Parceiro(a) na temporada','Filhotes c/ parceiro(a)',''].map(x=>h('th',{class:/Filhotes/.test(x)?'n':''},x)))),tbody)),
+    h('p',{class:'muted small'},'⚠ ao lado de um parceiro indica parentesco (irmãos, meio-irmãos ou pai/filha) segundo os pais cadastrados. Só aves em PLANTEL aparecem nas listas de Pai/Mãe da temporada atual.'));
+}
+
+/* ---- Nomes ---- */
+function vNomes(body){
+  const uso={ pais:{}, maes:{}, criadores:{}, cores:{} };
+  allRegs().forEach(({r})=>{ [['pais','pai'],['maes','mae'],['criadores','criador'],['cores','cor']].forEach(([l,c])=>{ const k=nk(r[c]); if(k) uso[l][k]=(uso[l][k]||0)+1; }); });
+  const campo={pais:'pai',maes:'mae',criadores:'criador',cores:'cor'};
+  const titulos={pais:'Pais (machos)',maes:'Mães (fêmeas)',criadores:'Criador / Destino',cores:'Cores'};
+  const col=l=>{
+    const arr=DB.nomes[l]; const novo=h('input',{type:'text',placeholder:'Novo nome…',style:'flex:1'});
+    const add=()=>{ const v=up(novo.value); if(!v) return; if(arr.some(x=>nk(x)===nk(v))) return toast('Já existe.'); arr.push(v); touch(); render(); };
+    novo.addEventListener('keydown',e=>{ if(e.key==='Enter') add(); });
+    const fora=Object.keys(uso[l]).filter(k=>!arr.some(x=>nk(x)===k) && !(l==='pais'&&DB.matrizes.some(m=>m.sexo==='MACHO'&&nk(m.ave)===k)) && !(l==='maes'&&DB.matrizes.some(m=>m.sexo==='FÊMEA'&&nk(m.ave)===k)));
+    return h('div',{class:'card'},h('h2',{},titulos[l]+' ('+arr.length+')'),
+      h('div',{class:'row'},novo,h('button',{class:'btn',onclick:add},'Adicionar')),
+      h('ul',{},sortPT(arr).map(n=>h('li',{},h('span',{},n),h('span',{class:'muted small',style:'flex:0'},(uso[l][nk(n)]||0)+'×'),
+        h('button',{title:'Renomear em todos os registros',onclick:()=>renomear(l,campo[l],n)},'✎'),
+        h('button',{title:'Remover da lista',onclick:()=>{ if(confirm('Remover "'+n+'" da lista? (Os registros não são alterados.)')){ DB.nomes[l]=arr.filter(x=>x!==n); touch(); render(); } }},'✕')))),
+      fora.length?h('div',{class:'alert warn',style:'margin-top:10px'},h('b',{},'Usados mas fora da lista: '),fora.join(', '),h('div',{style:'margin-top:6px'},h('button',{class:'btn sec',onclick:()=>{ fora.forEach(k=>{ const o=allRegs().map(x=>up(x.r[campo[l]])).find(v=>nk(v)===k); if(o) arr.push(o); }); touch(); render(); }},'Adicionar todos à lista'))):null);
+  };
+  body.append(h('p',{class:'muted'},'Estas listas alimentam as caixas de seleção. Use ✎ para padronizar um nome em todos os registros de uma vez (ex.: corrigir uma grafia).'),
+    h('div',{class:'names'},['pais','maes','criadores','cores'].map(col)));
+}
+function renomear(lista,campo,antigo){
+  const novo=up(prompt('Novo nome para "'+antigo+'":',antigo)||''); if(!novo||novo===antigo) return;
+  let n=0; const k=nk(antigo);
+  allRegs().forEach(({r})=>{ if(nk(r[campo])===k){ r[campo]=novo; n++; } });
+  DB.matrizes.forEach(m=>{ if(campo==='pai'||campo==='mae'){ if(nk(m.ave)===k){m.ave=novo;n++;} } if(nk(m.pai)===k&&campo==='pai'){m.pai=novo;n++;} if(nk(m.mae)===k&&campo==='mae'){m.mae=novo;n++;} if(nk(m.parceiro)===k){m.parceiro=novo;} });
+  DB.nomes[lista]=DB.nomes[lista].map(x=>nk(x)===k?novo:x);
+  if(!DB.nomes[lista].some(x=>nk(x)===nk(novo))) DB.nomes[lista].push(novo);
+  DB.nomes[lista]=[...new Map(DB.nomes[lista].map(x=>[nk(x),x])).values()];
+  touch(); render(); toast(n+' registro(s) atualizado(s).');
+}
+
+/* ---- Verificações ---- */
+function vVerif(body,v){
+  body.append(v.total?h('div',{class:'alert warn'},'⚠ '+v.total+' ocorrência(s) em '+v.probs.length+' registro(s).'):h('div',{class:'alert ok'},'✔ Tudo certo.'),
+    h('div',{class:'card'},h('h2',{},'Resumo'),h('table',{},h('tbody',{},v.checks.map(c=>h('tr',{},h('td',{},c.label),h('td',{class:'n'},c.n),h('td',{},h('span',{class:'pill '+(c.n?'PENDENTE':'NASCIDO')},c.n?'REVISAR':'OK'))))))));
+  if(v.probs.length) body.append(h('div',{class:'card'},h('h2',{},'Registros com pendência'),
+    h('table',{},h('thead',{},h('tr',{},['Temporada','CTC','Problema',''].map(x=>h('th',{},x)))),
+      h('tbody',{},v.probs.slice(0,200).map(p=>h('tr',{},h('td',{},p.t),h('td',{},p.ctc),h('td',{},p.msgs.join(' • ')),
+        h('td',{},h('button',{class:'btn sec',style:'padding:2px 10px',onclick:()=>{ tempSel=p.t; destaque={t:p.t,i:p.i}; filtro=''; view='filhotes'; render(); }},'Abrir'))))))));
+}
+
+/* ---- Dados ---- */
+function vDados(body){
+  body.append(
+    h('div',{class:'card'},h('h2',{},'Exportar'),
+      h('div',{class:'row'},
+        h('button',{class:'btn',onclick:exportarXlsx},'Baixar planilha Excel (.xlsx)'),
+        h('button',{class:'btn sec',onclick:()=>download('base_filhotes_'+today()+'.json',new Blob([JSON.stringify(DB,null,1)],{type:'application/json'}))},'Baixar cópia da base (.json)')),
+      h('p',{class:'muted small'},'O Excel gerado tem uma aba por temporada e uma aba de matrizes, para consulta, impressão ou envio.')),
+    h('div',{class:'card'},h('h2',{},'Importar'),
+      h('p',{class:'muted small'},'Substitui TODA a base atual pelo conteúdo do arquivo .json escolhido. Baixe uma cópia antes.'),
+      h('button',{class:'btn sec',onclick:async()=>{ const d=await pedirJSON(); if(d&&confirm('Substituir toda a base atual?')){ DB=normalizeDB(d); tempSel=DB.temporadaAtual; touch(); render(); } }},'Importar .json')),
+    h('div',{class:'card'},h('h2',{},'Origem dos dados'),
+      h('p',{},store.nome, store===OneDriveStore&&OneDriveStore.account?(' — '+OneDriveStore.account.username):''),
+      h('p',{class:'muted small'},store===OneDriveStore?'Arquivo: OneDrive › Apps › (nome do seu aplicativo) › filhotes.json. Uma cópia diária fica na subpasta backups.':store===FolderStore?'Arquivo: filhotes.json na pasta escolhida; uma cópia por dia na subpasta backups. O OneDrive sincroniza sozinho.':'No modo teste os dados ficam apenas neste navegador.'),
+      h('div',{class:'row'},
+        h('button',{class:'btn sec',onclick:async()=>{ await doSave(); toast('Salvo.'); }},'Salvar agora'),
+        h('button',{class:'btn bad',onclick:async()=>{ if(dirty) await doSave(); if(store===OneDriveStore) await OneDriveStore.logout(); DB=null; store=null; render(); }},'Sair'))));
+}
+async function exportarXlsx(){
+  try{ if(!window.XLSX) await loadScript(['https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js','https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js']); }
+  catch(e){ return alert('Não consegui carregar a biblioteca do Excel (sem internet?). Use "Baixar cópia da base (.json)".'); }
+  const wb=XLSX.utils.book_new();
+  DB.temporadas.forEach(t=>{
+    const rows=[['Nº','Identificação CTC / Nome','SISPASS','Pai','Mãe','Nascimento','Sexo','Cor','Criador / Destino','SITUAÇÃO'],
+      ...t.regs.map((r,i)=>[i+1,r.ctc,r.sispass,r.pai,r.mae,r.nasc?fmtDate(r.nasc):'',r.sexo,r.cor,r.criador,r.situacao])];
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),('Temporada '+t.id).slice(0,31));
+  });
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Ave','Sexo','Espécie','Nascimento','Anilha','Mutação','Pai','Mãe','Gaiola','Situação','Parceiro(a)'],
+    ...DB.matrizes.map(m=>[m.ave,m.sexo,m.especie,m.nasc?fmtDate(m.nasc):'',m.anilha,m.mutacao,m.pai,m.mae,m.gaiola,m.situacao,m.parceiro])]),'Matrizes');
+  XLSX.writeFile(wb,'filhotes_'+today()+'.xlsx');
+}
+
+/* =====================  início  ===================== */
+render();
+</script>
+</body>
+</html>
