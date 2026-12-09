@@ -203,6 +203,127 @@ const OneDriveStore = {
   },
 };
 
+/* =====================  armazenamento: Google Drive  ===================== */
+// Se quiser que o ID do cliente já venha preenchido em qualquer aparelho, cole-o entre as aspas (ele não é secreto).
+const GOOGLE_CLIENT_ID_PADRAO = '628782475597-4hlv6hhhv8mkj4fsf5cg0j6mv0n6gngb.apps.googleusercontent.com';
+const LS_GCID='filhotes_gclientid_v1', LS_GON='filhotes_gdrive_on';
+const G_SCOPE='https://www.googleapis.com/auth/drive.file';
+const GD='https://www.googleapis.com/drive/v3', GU='https://www.googleapis.com/upload/drive/v3';
+const GoogleStore = {
+  nome:'Google Drive', tc:null, tok:null, exp:0, email:'', fileId:null, ver:null, folderId:null, backupsId:null, lastBackupDay:null, _ok:null, _fail:null,
+  async init(cid){
+    if (!(window.google && google.accounts && google.accounts.oauth2)) await loadScript(['https://accounts.google.com/gsi/client']);
+    this.tc = google.accounts.oauth2.initTokenClient({client_id:cid, scope:G_SCOPE,
+      callback:r=>this._ok&&this._ok(r),
+      error_callback:e=>this._fail&&this._fail(e)});
+  },
+  getToken(prompt){
+    return new Promise((ok,fail)=>{
+      this._ok = r=>{ if(r.error) return fail(Object.assign(new Error(r.error_description||r.error),{auth:true}));
+        this.tok=r.access_token; this.exp=Date.now()+Math.max(60,(r.expires_in||3600)-90)*1000; ok(r.access_token); };
+      this._fail = e=>fail(Object.assign(new Error(e&&(e.message||e.type)||'Login cancelado'),{auth:true}));
+      this.tc.requestAccessToken({prompt});
+    });
+  },
+  async login(prompt){
+    await this.getToken(prompt);
+    try{ const r=await this.api(GD+'/about?fields=user(emailAddress)'); if(r.ok) this.email=(await r.json()).user.emailAddress||''; }catch(e){}
+  },
+  logout(){ try{ if(this.tok && window.google) google.accounts.oauth2.revoke(this.tok); }catch(e){} this.tok=null; this.fileId=null; this.ver=null; this.folderId=null; this.backupsId=null; try{ localStorage.removeItem(LS_GON); }catch(e){} },
+  async token(){
+    if (this.tok && Date.now()<this.exp) return this.tok;
+    try{ return await this.getToken(''); }
+    catch(e){ throw Object.assign(new Error('A sessão do Google expirou. Clique no aviso vermelho no topo para entrar de novo.'),{auth:true}); }
+  },
+  async api(url, opt={}, tentou=false){
+    const t = await this.token();
+    const r = await fetch(url, Object.assign({}, opt, {headers:Object.assign({Authorization:'Bearer '+t}, opt.headers||{})}));
+    if (r.status===401 && !tentou){ this.tok=null; return this.api(url, opt, true); }
+    return r;
+  },
+  async achar(nome, pai, pasta){
+    const q = `name='${nome.replace(/'/g,"\\'")}' and trashed=false and '${pai}' in parents`+(pasta?" and mimeType='application/vnd.google-apps.folder'":'');
+    const r = await this.api(GD+'/files?spaces=drive&fields=files(id,version)&q='+encodeURIComponent(q));
+    if(!r.ok) throw new Error('Google Drive respondeu '+r.status+' ao procurar "'+nome+'".');
+    return (await r.json()).files[0]||null;
+  },
+  async pasta(nome, pai){
+    const f = await this.achar(nome, pai, true); if(f) return f.id;
+    const r = await this.api(GD+'/files?fields=id', {method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({name:nome, mimeType:'application/vnd.google-apps.folder', parents:[pai]})});
+    if(!r.ok) throw new Error('Google Drive respondeu '+r.status+' ao criar a pasta.');
+    return (await r.json()).id;
+  },
+  async preparar(){ if(!this.folderId) this.folderId = await this.pasta('Cadastro de Filhotes','root'); },
+  async gravar(nome, pai, texto, id){
+    if (id){
+      const r = await this.api(GU+'/files/'+id+'?uploadType=media&fields=id,version', {method:'PATCH', headers:{'Content-Type':'application/json'}, body:texto});
+      if(!r.ok) throw new Error('Google Drive respondeu '+r.status+' ao salvar.');
+      return r.json();
+    }
+    const bd='filhotes'+Date.now();
+    const corpo = `--${bd}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({name:nome,parents:[pai],mimeType:'application/json'})}\r\n--${bd}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${texto}\r\n--${bd}--`;
+    const r = await this.api(GU+'/files?uploadType=multipart&fields=id,version', {method:'POST', headers:{'Content-Type':'multipart/related; boundary='+bd}, body:corpo});
+    if(!r.ok) throw new Error('Google Drive respondeu '+r.status+' ao criar o arquivo.');
+    return r.json();
+  },
+  async load(){
+    await this.preparar();
+    const f = await this.achar('filhotes.json', this.folderId);
+    if(!f){ this.fileId=null; this.ver=null; return null; }
+    this.fileId=f.id; this.ver=f.version;
+    const c = await this.api(GD+'/files/'+f.id+'?alt=media');
+    if(!c.ok) throw new Error('Google Drive respondeu '+c.status+' ao ler a base.');
+    const t = await c.text(); return t.trim()?JSON.parse(t):null;
+  },
+  async save(db){
+    await this.preparar();
+    const conflito = ()=>Object.assign(new Error('A base foi alterada em outro lugar (outra aba ou aparelho).'),{conflito:true});
+    if (this.fileId){
+      const m = await this.api(GD+'/files/'+this.fileId+'?fields=version');
+      if (m.ok){ const v=(await m.json()).version; if(this.ver && v!==this.ver) throw conflito(); }
+      else if (m.status===404){ this.fileId=null; }
+      else throw new Error('Google Drive respondeu '+m.status+' ao conferir a base.');
+    } else {
+      if (await this.achar('filhotes.json', this.folderId)) throw conflito();
+    }
+    const texto = JSON.stringify(db);
+    const r = await this.gravar('filhotes.json', this.folderId, texto, this.fileId);
+    this.fileId=r.id||this.fileId; this.ver=r.version;
+    const d = today();
+    if (this.lastBackupDay!==d){
+      this.lastBackupDay=d;
+      (async()=>{ try{
+        if(!this.backupsId) this.backupsId = await this.pasta('backups', this.folderId);
+        const nome='filhotes_'+d+'.json', ex=await this.achar(nome, this.backupsId);
+        await this.gravar(nome, this.backupsId, texto, ex&&ex.id);
+      }catch(e){ this.lastBackupDay=null; } })();
+    }
+    return true;
+  },
+};
+async function entrarGoogle(cid, prompt, showErr, box){
+  if(!cid) return showErr('Informe o ID do cliente do Google.');
+  if(location.protocol==='file:') return showErr('O login Google só funciona com a página publicada (https), não com o arquivo aberto do disco.');
+  try{
+    await GoogleStore.init(cid);
+    await GoogleStore.login(prompt);
+    try{ localStorage.setItem(LS_GCID,cid); localStorage.setItem(LS_GON,'1'); }catch(e){}
+    store=GoogleStore; const d=await store.load();
+    if(!d){
+      box.replaceChildren(
+        h('div',{class:'alert warn'},'Conectado'+(GoogleStore.email?' como '+GoogleStore.email:'')+'. Ainda não há base no seu Google Drive: escolha o arquivo .json para importar (o filhotes.json mais recente da sua pasta do OneDrive ou o base_inicial.json).'),
+        h('button',{class:'btn',onclick:async()=>{
+          const x=await pedirJSON(); if(!x) return;
+          DB=normalizeDB(x); dirty=true; tempSel=DB.temporadaAtual||DB.temporadas.at(-1)?.id; await doSave();
+          if(dirty){ DB=null; return showErr(saveState.txt); }
+          setSave('Conectado: '+(GoogleStore.email||'Google Drive')); render(); }},'Escolher arquivo .json…'));
+      return;
+    }
+    DB=normalizeDB(d); tempSel=DB.temporadaAtual||DB.temporadas.at(-1)?.id; setSave('Conectado: '+(GoogleStore.email||'Google Drive')); render();
+  }catch(e){ store=null; showErr('Não consegui entrar: '+(e.message||e)); }
+}
+
 /* =====================  armazenamento: pasta do OneDrive neste computador (File System Access)  ===================== */
 function idb(){ return new Promise((ok,fail)=>{ const r=indexedDB.open('filhotes_app',1); r.onupgradeneeded=()=>r.result.createObjectStore('kv'); r.onsuccess=()=>ok(r.result); r.onerror=()=>fail(r.error); }); }
 async function idbSet(k,v){ const d=await idb(); return new Promise((ok,fail)=>{ const t=d.transaction('kv','readwrite'); t.objectStore('kv').put(v,k); t.oncomplete=ok; t.onerror=()=>fail(t.error); }); }
@@ -265,9 +386,9 @@ async function doSave(){
   try{ await store.save(DB); dirty=false; setSave('Salvo às '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})); }
   catch(e){
     if (e.conflito){ setSave('Conflito de edição', true);
-      if (confirm(e.message+'\n\nOK = baixar uma cópia das SUAS alterações e recarregar a versão do OneDrive.\nCancelar = manter a tela e decidir depois.')){
+      if (confirm(e.message+'\n\nOK = baixar uma cópia das SUAS alterações e recarregar a versão salva na nuvem.\nCancelar = manter a tela e decidir depois.')){
         download('minhas_alteracoes_'+today()+'.json', new Blob([JSON.stringify(DB)],{type:'application/json'}));
-        DB = normalizeDB(await store.load()); dirty=false; render(); setSave('Recarregado do OneDrive');
+        DB = normalizeDB(await store.load()); dirty=false; render(); setSave('Recarregado da nuvem');
       }
     } else setSave('Erro ao salvar: '+e.message, true);
   }
@@ -357,7 +478,7 @@ function render(){
   const head = h('header',{},
     h('h1',{},'🐤 Cadastro de Filhotes'),
     h('nav',{}, tabs.map(([k,t])=>h('button',{class:view===k?'on':'',onclick:()=>{view=k;destaque=null;render();}}, t+(k==='verif'&&v.total?' ('+v.total+')':'')))),
-    h('div',{class:'sp'}), h('span',{id:'savechip',class:'chip'+(saveState.err?' err':'')}, saveState.txt||('Origem: '+store.nome)));
+    h('div',{class:'sp'}), h('span',{id:'savechip',class:'chip'+(saveState.err?' err':''),title:'Se estiver vermelho, clique para tentar de novo',style:'cursor:pointer',onclick:async()=>{ if(!saveState.err) return; try{ if(store===GoogleStore) await GoogleStore.getToken(''); }catch(e){ return setSave('Não consegui reconectar: '+e.message,true); } dirty=true; doSave(); }}, saveState.txt||('Origem: '+store.nome)));
   const body = h('main',{});
   ({painel:vPainel,filhotes:vFilhotes,matrizes:vMatrizes,nomes:vNomes,verif:vVerif,dados:vDados})[view](body, v);
   root.replaceChildren(head, body);
@@ -373,17 +494,30 @@ function renderLogin(){
       const f=e.target.files[0]; if(!f) return;
       try{ DB=normalizeDB(JSON.parse(await f.text())); store=LocalStore; await store.save(DB); tempSel=DB.temporadaAtual||DB.temporadas.at(-1)?.id; render(); }catch(x){ showErr('Arquivo inválido: '+x.message); } }});
   const saved = localStorage.getItem(LS_KEY);
+  const gin = h('input',{type:'text',id:'gcid',value:localStorage.getItem(LS_GCID)||GOOGLE_CLIENT_ID_PADRAO,placeholder:'Cole aqui o ID do cliente do Google (termina em .apps.googleusercontent.com)'});
+  const gerr = h('div',{class:'alert bad',style:'display:none',id:'gerr'});
+  const gbox = h('div',{});
+  const gshow = m=>{ gerr.textContent=m; gerr.style.display='block'; };
   const slot=h('div',{});
   idbGet('dir').then(hd=>{ if(hd){ FolderStore.dir=hd; slot.append(h('button',{class:'btn',style:'margin-right:8px',onclick:()=>abrirPasta(true)},'Continuar com a pasta "'+hd.name+'"')); } }).catch(()=>{});
   root.replaceChildren(h('div',{class:'center'},
     h('div',{class:'card'},
       h('h2',{},'🐤 Cadastro de Filhotes'),
-      h('p',{},h('b',{},'Pasta do OneDrive neste computador '),'(recomendado)'),
+      h('p',{},h('b',{},'Entrar com o Google Drive '),'(funciona em qualquer aparelho)'),
+      h('p',{class:'muted'},'Sem instalar nada. A base fica na pasta "Cadastro de Filhotes" do seu Google Drive, com uma cópia por dia em "backups".'),
+      h('label',{},'ID do cliente (Google)'), gin,
+      h('p',{class:'small muted'},'Origem autorizada no Google Cloud: ',h('code',{},location.origin)),
+      h('div',{class:'row',style:'margin-top:14px'},
+        h('button',{class:'btn',id:'btngoogle',onclick:()=>{ gerr.style.display='none'; entrarGoogle(gin.value.trim(),'select_account',gshow,gbox); }},'Entrar com o Google'),
+        localStorage.getItem(LS_GON)&&gin.value?h('button',{class:'btn sec',id:'btngoogle2',onclick:()=>{ gerr.style.display='none'; entrarGoogle(gin.value.trim(),'',gshow,gbox); }},'Continuar com a sessão anterior'):null),
+      gbox, gerr),
+    h('div',{class:'card'},
+      h('p',{},h('b',{},'Pasta do OneDrive neste computador')),
       h('p',{class:'muted'},'Escolha a pasta do OneDrive onde estão os arquivos. A base (filhotes.json) é salva ali e o OneDrive sincroniza com a nuvem. Use o Chrome ou o Edge.'),
       h('div',{class:'row'},slot,h('button',{class:'btn',onclick:()=>abrirPasta(false)},'Escolher a pasta…')),
       h('div',{class:'alert bad',id:'errpasta',style:'display:none'})),
-    h('div',{class:'card'},
-      h('h2',{},'Entrar com a Microsoft (avançado)'),
+    h('details',{class:'card'},
+      h('summary',{style:'cursor:pointer;font-weight:600'},'Entrar com a Microsoft (avançado)'),
       h('p',{class:'muted'},'Alternativa que funciona de qualquer aparelho, mas exige publicar a página e registrar o aplicativo (veja o LEIA-ME).'),
       h('label',{},'ID do aplicativo (client ID)'), inp,
       h('p',{class:'small muted'},'Endereço de redirecionamento que deve estar cadastrado na Microsoft: ',h('code',{},OneDriveStore.redirectUri())),
@@ -593,11 +727,11 @@ function vDados(body){
       h('p',{class:'muted small'},'Substitui TODA a base atual pelo conteúdo do arquivo .json escolhido. Baixe uma cópia antes.'),
       h('button',{class:'btn sec',onclick:async()=>{ const d=await pedirJSON(); if(d&&confirm('Substituir toda a base atual?')){ DB=normalizeDB(d); tempSel=DB.temporadaAtual; touch(); render(); } }},'Importar .json')),
     h('div',{class:'card'},h('h2',{},'Origem dos dados'),
-      h('p',{},store.nome, store===OneDriveStore&&OneDriveStore.account?(' — '+OneDriveStore.account.username):''),
-      h('p',{class:'muted small'},store===OneDriveStore?'Arquivo: OneDrive › Apps › (nome do seu aplicativo) › filhotes.json. Uma cópia diária fica na subpasta backups.':store===FolderStore?'Arquivo: filhotes.json na pasta escolhida; uma cópia por dia na subpasta backups. O OneDrive sincroniza sozinho.':'No modo teste os dados ficam apenas neste navegador.'),
+      h('p',{},store.nome, store===OneDriveStore&&OneDriveStore.account?(' — '+OneDriveStore.account.username):'', store===GoogleStore&&GoogleStore.email?(' — '+GoogleStore.email):''),
+      h('p',{class:'muted small'},store===GoogleStore?'Arquivo: Google Drive › Cadastro de Filhotes › filhotes.json. Uma cópia diária fica na subpasta backups.':store===OneDriveStore?'Arquivo: OneDrive › Apps › (nome do seu aplicativo) › filhotes.json. Uma cópia diária fica na subpasta backups.':store===FolderStore?'Arquivo: filhotes.json na pasta escolhida; uma cópia por dia na subpasta backups. O OneDrive sincroniza sozinho.':'No modo teste os dados ficam apenas neste navegador.'),
       h('div',{class:'row'},
         h('button',{class:'btn sec',onclick:async()=>{ await doSave(); toast('Salvo.'); }},'Salvar agora'),
-        h('button',{class:'btn bad',onclick:async()=>{ if(dirty) await doSave(); if(store===OneDriveStore) await OneDriveStore.logout(); DB=null; store=null; render(); }},'Sair'))));
+        h('button',{class:'btn bad',onclick:async()=>{ if(dirty) await doSave(); if(store===OneDriveStore) await OneDriveStore.logout(); if(store===GoogleStore) GoogleStore.logout(); DB=null; store=null; render(); }},'Sair'))));
 }
 async function exportarXlsx(){
   try{ if(!window.XLSX) await loadScript(['https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js','https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js']); }
