@@ -243,7 +243,7 @@ const GoogleStore = {
   },
   async achar(nome, pai, pasta){
     const q = `name='${nome.replace(/'/g,"\\'")}' and trashed=false and '${pai}' in parents`+(pasta?" and mimeType='application/vnd.google-apps.folder'":'');
-    const r = await this.api(GD+'/files?spaces=drive&fields=files(id,version)&q='+encodeURIComponent(q));
+    const r = await this.api(GD+'/files?spaces=drive&fields=files(id,version,md5Checksum)&q='+encodeURIComponent(q));
     if(!r.ok) throw new Error('Google Drive respondeu '+r.status+' ao procurar "'+nome+'".');
     return (await r.json()).files[0]||null;
   },
@@ -257,13 +257,13 @@ const GoogleStore = {
   async preparar(){ if(!this.folderId) this.folderId = await this.pasta('Cadastro de Filhotes','root'); },
   async gravar(nome, pai, texto, id){
     if (id){
-      const r = await this.api(GU+'/files/'+id+'?uploadType=media&fields=id,version', {method:'PATCH', headers:{'Content-Type':'application/json'}, body:texto});
+      const r = await this.api(GU+'/files/'+id+'?uploadType=media&fields=id,version,md5Checksum', {method:'PATCH', headers:{'Content-Type':'application/json'}, body:texto});
       if(!r.ok) throw new Error('Google Drive respondeu '+r.status+' ao salvar.');
       return r.json();
     }
     const bd='filhotes'+Date.now();
     const corpo = `--${bd}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({name:nome,parents:[pai],mimeType:'application/json'})}\r\n--${bd}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${texto}\r\n--${bd}--`;
-    const r = await this.api(GU+'/files?uploadType=multipart&fields=id,version', {method:'POST', headers:{'Content-Type':'multipart/related; boundary='+bd}, body:corpo});
+    const r = await this.api(GU+'/files?uploadType=multipart&fields=id,version,md5Checksum', {method:'POST', headers:{'Content-Type':'multipart/related; boundary='+bd}, body:corpo});
     if(!r.ok) throw new Error('Google Drive respondeu '+r.status+' ao criar o arquivo.');
     return r.json();
   },
@@ -271,7 +271,7 @@ const GoogleStore = {
     await this.preparar();
     const f = await this.achar('filhotes.json', this.folderId);
     if(!f){ this.fileId=null; this.ver=null; return null; }
-    this.fileId=f.id; this.ver=f.version;
+    this.fileId=f.id; this.ver=f.md5Checksum||f.version;
     const c = await this.api(GD+'/files/'+f.id+'?alt=media');
     if(!c.ok) throw new Error('Google Drive respondeu '+c.status+' ao ler a base.');
     const t = await c.text(); return t.trim()?JSON.parse(t):null;
@@ -280,8 +280,8 @@ const GoogleStore = {
     await this.preparar();
     const conflito = ()=>Object.assign(new Error('A base foi alterada em outro lugar (outra aba ou aparelho).'),{conflito:true});
     if (this.fileId){
-      const m = await this.api(GD+'/files/'+this.fileId+'?fields=version');
-      if (m.ok){ const v=(await m.json()).version; if(this.ver && v!==this.ver) throw conflito(); }
+      const m = await this.api(GD+'/files/'+this.fileId+'?fields=version,md5Checksum');
+      if (m.ok){ const j=await m.json(); const v=j.md5Checksum||j.version; if(this.ver && v!==this.ver) throw conflito(); }
       else if (m.status===404){ this.fileId=null; }
       else throw new Error('Google Drive respondeu '+m.status+' ao conferir a base.');
     } else {
@@ -289,7 +289,7 @@ const GoogleStore = {
     }
     const texto = JSON.stringify(db);
     const r = await this.gravar('filhotes.json', this.folderId, texto, this.fileId);
-    this.fileId=r.id||this.fileId; this.ver=r.version;
+    this.fileId=r.id||this.fileId; this.ver=r.md5Checksum||r.version;
     const d = today();
     if (this.lastBackupDay!==d){
       this.lastBackupDay=d;
@@ -619,7 +619,7 @@ function vFilhotes(body){
       h('button',{class:'btn',onclick:()=>novaAnilha(t)},'+ Nova anilha'),
       h('button',{class:'btn sec',onclick:novaTemporada},'+ Nova temporada'),
       !cur?h('button',{class:'btn sec',onclick:()=>{DB.temporadaAtual=t.id;touch();render();}},'Marcar como temporada atual'):null),
-    cur?h('div',{class:'muted small',style:'margin-bottom:8px'},'Nesta temporada, as listas de Pai e Mãe mostram só as matrizes em plantel (aba Matrizes).'):null,
+    cur?h('div',{class:'muted small',style:'margin-bottom:8px'},'Nesta temporada, as listas de Pai e Mãe mostram só as matrizes em plantel (aba Matrizes).'):'',
     h('div',{class:'scroll'},h('table',{class:'tf'},h('thead',{},h('tr',{},['Nº','CTC / Nome','SISPASS','Pai','Mãe','Nascimento','Sexo','Cor','Criador / Destino','Situação','',''].map(x=>h('th',{},x)))),tbody)),
     h('p',{class:'muted small'},'Dica: ao informar o sexo de uma anilha PENDENTE, a situação passa sozinha para NASCIDO. Alterações são salvas automaticamente.'));
   renderRows();
