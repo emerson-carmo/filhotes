@@ -58,7 +58,7 @@ td input:focus,td select:focus{outline:2px solid var(--brand2);border-color:tran
 .bar{display:inline-block;height:10px;border-radius:5px;background:var(--brand2);vertical-align:middle;min-width:1px}
 .bar.g{background:#70a845}.bar.o{background:#e08a3c}.bar.r{background:var(--bad)}
 .pill{display:inline-block;font-size:11px;padding:2px 8px;border-radius:99px;font-weight:600}
-.NASCIDO{background:var(--okbg);color:var(--ok)}.PENDENTE{background:var(--warnbg);color:var(--warn)}
+.NASCIDO{background:var(--okbg);color:var(--ok)}.DISPONÍVEL{background:#e3f1fb;color:#1565a8}.PENDENTE{background:var(--warnbg);color:var(--warn)}
 .DEVOLVIDO{background:var(--bg);color:var(--muted)}.ÓBITO{background:var(--badbg);color:var(--bad)}
 .alert{padding:10px 14px;border-radius:8px;margin-bottom:14px}
 .alert.warn{background:var(--warnbg);color:var(--warn)}.alert.ok{background:var(--okbg);color:var(--ok)}.alert.bad{background:var(--badbg);color:var(--bad)}
@@ -102,7 +102,7 @@ function h(tag, props, ...kids){
   return e;
 }
 const nk = s => String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/\s+/g,' ').trim();
-const SIT = ['NASCIDO','DEVOLVIDO','ÓBITO','PENDENTE'];
+const SIT = ['NASCIDO','DISPONÍVEL','DEVOLVIDO','ÓBITO','PENDENTE'];
 const SEXOS = ['','MACHO','FÊMEA','INDEFINIDO'];
 const MESES = ['JANEIRO','FEVEREIRO','MARÇO','ABRIL','MAIO','JUNHO','JULHO','AGOSTO','SETEMBRO','OUTUBRO','NOVEMBRO','DEZEMBRO'];
 const isMarker = s => /^(MORREU|OBITO|ÓBITO|DEVOLVIDO)/i.test(String(s||'').trim());
@@ -400,6 +400,7 @@ const allRegs = () => DB.temporadas.flatMap(t => t.regs.map((r,i)=>({t:t.id, i, 
 const statsOf = regs => ({
   anilhas: regs.length,
   nasc: regs.filter(r=>r.sexo).length,
+  disp: regs.filter(r=>r.situacao==='DISPONÍVEL').length,
   dev: regs.filter(r=>r.situacao==='DEVOLVIDO').length,
   obito: regs.filter(r=>r.situacao==='ÓBITO').length,
   pend: regs.filter(r=>r.situacao==='PENDENTE').length,
@@ -423,7 +424,7 @@ function verificar(){
   const hoje=today();
   for (const {t,i,r} of allRegs()){
     const a=(k,m)=>add(k,t,i,r.ctc,m);
-    if (r.situacao==='NASCIDO'){
+    if (r.situacao==='NASCIDO' || r.situacao==='DISPONÍVEL'){
       if(!r.nasc) a('semdata','SEM DATA'); if(!r.sexo) a('semsexo','SEM SEXO'); if(!r.pai) a('sempai','SEM PAI');
       if(!r.mae) a('semmae','SEM MÃE'); if(!r.cor) a('semcor','SEM COR'); if(!r.criador) a('semcriador','SEM CRIADOR');
     }
@@ -554,7 +555,7 @@ function vPainel(body, v){
   body.append(
     v.total ? h('div',{class:'alert warn'},'⚠ '+v.total+' pendência(s) de cadastro. ',h('a',{href:'#',onclick:e=>{e.preventDefault();view='verif';render();}},'Ver Verificações')) : h('div',{class:'alert ok'},'✔ Cadastro consistente: nenhuma pendência encontrada.'),
     h('div',{class:'grid kpis',style:'margin-bottom:16px'},
-      [['Anilhas',tot.anilhas],['Nascidos',tot.nasc],['Aproveitamento',pct(tot.nasc,tot.anilhas)],['Devolvidas',tot.dev],['Óbitos',tot.obito],['Pendentes',tot.pend]]
+      [['Anilhas',tot.anilhas],['Nascidos',tot.nasc],['Disponíveis',tot.disp],['Aproveitamento',pct(tot.nasc,tot.anilhas)],['Devolvidas',tot.dev],['Óbitos',tot.obito],['Pendentes',tot.pend]]
         .map(([l,n])=>h('div',{class:'kpi'},h('b',{},n),h('span',{},l)))));
   // por temporada
   const rows = DB.temporadas.map(t=>{ const s=statsOf(t.regs); return {id:t.id,...s}; });
